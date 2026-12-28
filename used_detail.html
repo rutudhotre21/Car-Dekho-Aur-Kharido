@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% set page = 'used' %}
+{% block title %}{{ c.year }} {{ c.name }} · Used Cars{% endblock %}
+{% block body %}
+<a class="btn o sm" href="/used"><svg class="i"><use href="#i-back"/></svg>All used cars</a>
+<div id="cfg" data-name="{{ c.name }}" data-price="{{ c.price }}" hidden></div>
+<div class="split"><div>
+<div id="gal"></div>
+<div class="card"><h2 style="margin:0 0 2px">{{ c.year }} {{ c.name }} {{ c.variant }}</h2>{% if c.city %}<small>{{ c.city }}</small>{% endif %}
+<div class="price" style="font-size:32px;margin:10px 0">₹{{ '{:,}'.format(c.price) }}</div>
+<div class="stat3" style="margin-top:14px"><div class="sbox">{{ '{:,}'.format(c.km) }}<small>Kms driven</small></div><div class="sbox">{{ c.fuel }}<small>Fuel</small></div><div class="sbox">{{ c.trans }}<small>Gearbox</small></div>
+<div class="sbox">{{ c.owner }}{{ 'st' if c.owner==1 else 'nd' if c.owner==2 else 'rd' if c.owner==3 else 'th' }}<small>Owner</small></div><div class="sbox">{{ c.year }}<small>Model year</small></div><div class="sbox">{{ c.body }}<small>Body type</small></div></div></div>
+{% if c.note %}<div class="card"><h3>About this car</h3><p style="white-space:pre-line;margin:0">{{ c.note }}</p></div>{% endif %}
+<div class="card"><h3>More about this car</h3><p>See the new-car price and how it compares with other cars.</p><a class="btn o sm" href="/search?q={{ c.name|urlencode }}">New {{ c.name }} details</a> <a class="btn o sm" href="/compare?a={{ c.name|urlencode }}">Compare</a></div>
+<small>Please see the car and check its papers before you pay.</small>
+</div>
+<aside class="sticky">
+<div class="card" style="margin-top:0"><div class="ch"><svg class="i"><use href="#i-pin"/></svg>Book a test drive</div>
+{% if tel %}<div class="chips" style="margin-bottom:12px"><a class="btn sm" href="tel:{{ tel }}">Call seller</a><a class="btn o sm" target="_blank" rel="noopener" href="https://wa.me/{{ wa }}">WhatsApp</a></div>{% endif %}
+<form method="post" action="/used/{{ c.id }}/book"><input name="phone" placeholder="Your phone number" required pattern="[0-9+ ]{10,15}">
+<label class="f">Preferred date<input name="date" type="date" required></label>
+<label class="f">Time<select name="slot"><option>10 AM - 12 PM</option><option>12 PM - 3 PM</option><option>3 PM - 6 PM</option></select></label>
+<input type="hidden" name="kind" value="Test drive"><button class="block" style="width:100%;border-radius:14px">Book test drive</button></form>
+<a class="btn o block" style="margin-top:10px" href="/used#dealers"><svg class="i"><use href="#i-pin"/></svg>Call dealers near me</a></div>
+<div class="card"><div class="ch"><svg class="i"><use href="#i-calc"/></svg>EMI Calculator</div>
+<label class="f">Down payment (₹)<input id="ed" type="number" min="0" step="10000" value="{{ (c.price*0.2)|int }}"></label>
+<div class="two" style="gap:10px"><label class="f">Interest % / year<input id="er" type="number" step="0.1" value="10.5"></label><label class="f">Years<select id="en"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select></label></div>
+<div class="emi-out"><small>Monthly EMI (approx.)</small><b id="eo"></b><small id="et"></small></div></div>
+</aside></div>
+<script src="/static/app.js"></script>
+{% raw %}<script>
+const cfg=document.getElementById('cfg').dataset,P=+cfg.price,$=id=>document.getElementById(id);
+function emi(){const r=emiCalc(P,+$('ed').value,+$('er').value,+$('en').value);$('eo').innerText=inr(r.emi);$('et').innerText='Loan '+inr(r.loan)+' • Total payable '+inr(r.total)}
+['ed','er','en'].forEach(i=>$(i).oninput=emi);emi();gallery(cfg.name);
+</script>{% endraw %}{% endblock %}

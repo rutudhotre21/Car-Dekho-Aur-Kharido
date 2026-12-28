@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% set bare = True %}{% set page = 'login' %}
+{% block title %}Create profile · Car Dekho Aur Kharido{% endblock %}
+{% block body %}<div class="auth" style="margin:auto;width:min(560px,100%)"><div class="card"><h2>Create your profile</h2><p class="sub">Tell us what you want to drive so we can suggest the right cars.</p>
+<form method="post" class="fgrid">
+<label class="f w">Full name<input name="name" placeholder="Full name" required autocomplete="name"></label>
+<label class="f w">Email<input name="email" type="email" placeholder="you@example.com" required autocomplete="email"></label>
+<label class="f w">Password<input name="password" type="password" placeholder="Choose a password" required autocomplete="new-password"></label>
+<label class="f">Budget (₹)<input name="budget" type="number" placeholder="e.g. 1200000"></label>
+<label class="f">Family size<input name="family_size" type="number" min="1" placeholder="e.g. 4"></label>
+<label class="f">Body type<select name="body_type"><option>Hatchback</option><option>Sedan</option><option>SUV</option><option>MPV</option></select></label>
+<label class="f">Fuel<select name="fuel"><option>Petrol</option><option>Diesel</option><option>Electric</option><option>CNG</option></select></label>
+<label class="f w">City<input name="city" placeholder="e.g. Mumbai"></label>
+<button class="w" style="border-radius:14px;margin-top:6px">Sign up</button></form>
+<p style="margin:16px 0 0;text-align:center;font-size:14px"><a href="/login" style="color:var(--o);font-weight:700">Back to login</a></p></div></div>{% endblock %}

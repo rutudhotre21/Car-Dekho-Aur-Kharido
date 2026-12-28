@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Car Dekho Aur Kharido{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/fx.css">{% block head %}{% endblock %}</head>
+<body class="{{ 'bare' if bare else '' }} {{ 'welcome-pg' if welcome else '' }}">{% include "_sprite.html" %}
+{% set pg = page|default('') %}
+{% set NAV = [('home','/','Home','home'),('search','/search','Find Car & EMI','search'),('used','/used','Used Cars','car'),('scan','/scan','Car Model & Damage','camera'),('compare','/compare','Compare Cars','scale'),('dealers','/dealers','Dealers & Garages','pin'),('offers','/offers','Offers','tag')] %}
+{% if not welcome %}<header class="top">
+ {% if not bare %}<button class="sbtn" id="sideBtn" type="button" aria-label="Open or close menu" aria-expanded="true"><svg class="i"><use href="#i-menu"/></svg></button>{% endif %}
+ <a class="logo" href="{{ '/' if bare else '/search' }}"><svg viewBox="0 0 64 26"><path d="M3 19c0-3 2-4.500 6-5l9-2.500c3-3 7-5 12-5h8c5 0 9 2.500 12 5.500l8 1.500c3 .5 4.500 2 4.500 4.500v2H3z"/><circle cx="17" cy="20" r="3.500"/><circle cx="48" cy="20" r="3.500"/></svg><span>Car Dekho<b>Aur Kharido</b></span></a>
+ {% if not bare %}<nav class="pills">{% for k,u_,n,ic in NAV %}<a href="{{u_}}" class="{{ 'on' if pg==k }}"><svg class="i"><use href="#i-{{ic}}"/></svg><span>{{n}}</span></a>{% endfor %}</nav>
+ <div class="notif"><button class="bell" id="bellBtn" aria-label="Notifications" aria-expanded="false" aria-controls="nPanel"><svg class="i"><use href="#i-bell"/></svg><i id="bellDot" hidden></i></button>
+  <div class="npanel" id="nPanel" hidden><div class="nhead"><b>Notifications</b><button class="o sm" id="nMark" type="button">Mark all read</button></div><div id="nList"><p class="nempty">Loading…</p></div><a class="nfoot" href="/offers">See all offers</a></div></div>
+ <details class="menu"><summary class="av">{{ (session.name or 'U')[0]|upper }}</summary><div class="pop"><a href="/profile"><svg class="i"><use href="#i-user"/></svg>Profile</a><a href="/logout"><svg class="i"><use href="#i-logout"/></svg>Logout</a></div></details>{% endif %}
+</header>{% endif %}
+<div class="shell">
+{% if not bare %}<div class="sbk" id="sbk"></div>{% endif %}
+{% if not bare %}<aside class="side">
+ {% for k,u_,n,ic in NAV %}<a href="{{u_}}" class="{{ 'on' if pg==k }}"><svg class="i"><use href="#i-{{ic}}"/></svg>{{n}}</a>{% endfor %}
+ <a href="/profile" class="{{ 'on' if pg=='profile' }}"><svg class="i"><use href="#i-user"/></svg>Profile</a>
+ <div class="promo"><svg class="i"><use href="#i-gift"/></svg><b>Special offers</b><p>Latest deals from top brands in your city</p><a class="btn sm block" href="/offers" style="background:linear-gradient(135deg,#7c4dff,#6430f0)">View offers</a></div>
+</aside>{% endif %}
+<main class="main"><div style="width:100%;max-width:100%">
+{% for m in get_flashed_messages() %}<div class="toast">{{m}}</div>{% endfor %}
+{% block body %}{% endblock %}</div></main></div>
+{% if session.uid and not bare %}{% raw %}<script>(function(){const b=document.getElementById('bellBtn');if(!b)return;
+const p=document.getElementById('nPanel'),list=document.getElementById('nList'),dot=document.getElementById('bellDot'),K='nread',IC={offer:'tag',request:'check',tip:'user',info:'bell'};let items=[];
+const rd=()=>{try{return JSON.parse(localStorage.getItem(K)||'[]')}catch(e){return[]}},sv=a=>{try{localStorage.setItem(K,JSON.stringify(a))}catch(e){}};
+const e_=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function render(){const r=rd();dot.hidden=!items.some(i=>!r.includes(i.id));
+ list.innerHTML=items.length?items.map(i=>`<a class="nitem ${r.includes(i.id)?'':'new'}" href="${e_(i.link)}" data-id="${e_(i.id)}"><span class="nic"><svg class="i"><use href="#i-${IC[i.kind]||'bell'}"/></svg></span><span><b>${e_(i.title)}</b><small>${e_(i.text)}</small></span></a>`).join(''):'<p class="nempty">You are all caught up.</p>'}
+async function load(){try{items=(await (await fetch('/api/notifications')).json()).items||[]}catch(e){items=[]}render()}
+function close(){p.hidden=true;b.setAttribute('aria-expanded','false')}
+b.onclick=ev=>{ev.stopPropagation();const open=p.hidden;p.hidden=!open;b.setAttribute('aria-expanded',String(open));if(open)load()};
+document.addEventListener('click',ev=>{if(!p.hidden&&!p.contains(ev.target))close()});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape')close()});
+list.addEventListener('click',ev=>{const a=ev.target.closest('a');if(a)sv([...new Set([...rd(),a.dataset.id])])});
+document.getElementById('nMark').onclick=()=>{sv([...new Set([...rd(),...items.map(i=>i.id)])]);render()};
+load()})();</script>{% endraw %}
+{% endif %}
+{% if not bare %}<nav class="tabbar">{% for k,u_,n,ic in [('home','/','Home','home'),('search','/search','Find','search'),('used','/used','Used','car'),('scan','/scan','Detect','camera'),('compare','/compare','Compare','scale'),('dealers','/dealers','Dealers','pin'),('offers','/offers','Offers','tag')] %}
+<a href="{{u_}}" class="{{ 'on' if pg==k }}"><svg class="i"><use href="#i-{{ic}}"/></svg>{{n}}</a>{% endfor %}</nav>{% endif %}
+{% if not bare %}{% raw %}<script>(function(){const b=document.getElementById('sideBtn');if(!b)return;const d=document.body,K='sideoff',mob=()=>innerWidth<=960;
+const sv=v=>{try{localStorage.setItem(K,v?'1':'0')}catch(e){}};
+function sync(){b.setAttribute('aria-expanded',String(mob()?d.classList.contains('side-open'):!d.classList.contains('side-off')))}
+try{if(!mob()&&localStorage.getItem(K)==='1')d.classList.add('side-off')}catch(e){}
+sync();
+b.onclick=()=>{if(mob())d.classList.toggle('side-open');else{d.classList.toggle('side-off');sv(d.classList.contains('side-off'))}sync()};
+document.getElementById('sbk').onclick=()=>{d.classList.remove('side-open');sync()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&d.classList.contains('side-open')){d.classList.remove('side-open');sync()}});
+addEventListener('resize',()=>{if(!mob())d.classList.remove('side-open');sync()});
+})();</script>{% endraw %}{% endif %}
+<script src="/static/fx.js" defer></script>
+</body></html>

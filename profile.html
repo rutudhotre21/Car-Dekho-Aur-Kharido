@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% set page = 'profile' %}
+{% block title %}Profile · Car Dekho Aur Kharido{% endblock %}
+{% block body %}<h2>My Profile</h2>
+<div class="card" style="display:flex;gap:16px;align-items:center"><div class="av" style="width:60px;height:60px;font-size:26px;cursor:default">{{u.name[0]|upper}}</div><div><b style="font-size:18px">{{u.name}}</b><br><small>{{u.email}}</small></div><a class="btn o sm" href="/logout" style="margin-left:auto">Log out</a></div>
+<div class="card"><h3>My activity</h3><div class="tiles"><div class="stat">{{scans}}<small>Car scans</small></div><div class="stat">{{searches}}<small>Searches</small></div><div class="stat">{{enq}}<small>Purchase requests</small></div></div></div>
+<div class="card"><h3>Edit details</h3><form method="post" class="fgrid">
+<label class="f w">Name<input name="name" value="{{u.name}}"></label>
+<label class="f">Budget (₹)<input name="budget" type="number" value="{{u.budget}}"></label>
+<label class="f">Family size<input name="family_size" type="number" value="{{u.family_size}}"></label>
+<label class="f">Body type<select name="body_type">{% for o in ['Hatchback','Sedan','SUV','MPV'] %}<option {{ 'selected' if u.body_type==o }}>{{o}}</option>{% endfor %}</select></label>
+<label class="f">Fuel<select name="fuel">{% for o in ['Petrol','Diesel','Electric','CNG'] %}<option {{ 'selected' if u.fuel==o }}>{{o}}</option>{% endfor %}</select></label>
+<label class="f w">City<input name="city" value="{{u.city or ''}}"></label>
+<button class="w" style="border-radius:14px">Save changes</button></form></div>
+{% endblock %}

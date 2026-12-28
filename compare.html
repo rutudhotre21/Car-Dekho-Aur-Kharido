@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% set page = 'compare' %}
+{% block title %}Compare Cars · Car Dekho Aur Kharido{% endblock %}
+{% block body %}<h2>Compare cars</h2><p class="sub">Pick any two cars. You see the details side by side, plus our suggestion on the better buy for you.</p>
+<form class="card two" onsubmit="cmp();return false"><input id="ca" list="carlist" value="{{a}}" placeholder="Car 1 (e.g. Hyundai Creta)" aria-label="Car 1"><input id="cb" list="carlist" value="{{b}}" placeholder="Car 2 (e.g. Kia Seltos)" aria-label="Car 2">
+<datalist id="carlist">{% for c in cars %}<option value="{{c.name}}">{% endfor %}</datalist><button style="grid-column:1/-1">Compare</button></form>
+<div id="ai"></div><div id="cres"></div>
+<script src="/static/app.js"></script>
+{% raw %}<script>
+const $=id=>document.getElementById(id),ca=$('ca'),cb=$('cb'),cres=$('cres'),ai=$('ai');
+const PH='<svg class="i big"><use href="#i-car"/></svg>';let run=0;
+async function cmp(){const x=ca.value.trim(),y=cb.value.trim(),me=++run;if(!x||!y){cres.innerHTML='<div class="alert">Enter two cars to compare.</div>';return}
+ history.replaceState(0,'','/compare?a='+encodeURIComponent(x)+'&b='+encodeURIComponent(y));ai.innerHTML='';
+ cres.innerHTML='<div class="card">Getting details for both cars… (up to a minute)</div>';
+ let p,q2;try{[p,q2]=await Promise.all([getCar(x),getCar(y)])}catch(e){cres.innerHTML=`<div class="alert">${esc(e)}</div>`;return}
+ if(me!==run)return;const A=p.car,B=q2.car,off=c=>(c.current_offers||[]).map(o=>esc(o.title)).join('<br>')||'–';
+ cres.innerHTML=(p.note||q2.note?`<div class="alert">${esc(p.note||q2.note)}</div>`:'')+`<div class="card" style="overflow-x:auto"><table><tr><th></th><th id="hA"><div class="img" data-car="${esc(A.name)}">${PH}</div><a href="/search?q=${encodeURIComponent(A.name)}">${esc(A.name)}</a></th><th id="hB"><div class="img" data-car="${esc(B.name)}">${PH}</div><a href="/search?q=${encodeURIComponent(B.name)}">${esc(B.name)}</a></th></tr>
+ ${SPECS.map(([k,l])=>`<tr><td>${l}</td><td>${esc(A[k])}</td><td>${esc(B[k])}</td></tr>`).join('')}<tr><td>Offers</td><td>${off(A)}</td><td>${off(B)}</td></tr></table></div>`;fillImgs();
+ // Our suggestion
+ ai.innerHTML='<div class="card ai"><h3>Our suggestion</h3><small>Comparing both cars for your budget and preferences…</small></div>';
+ try{const r=await (await fetch('/api/compare_ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a:A,b:B})})).json();if(me!==run)return;
+  if(r.error)throw r.error;const w=String(r.winner||'').toLowerCase(),isA=w&&A.name.toLowerCase().includes(w)||w.includes(A.name.toLowerCase()),isB=w&&B.name.toLowerCase().includes(w)||w.includes(B.name.toLowerCase());
+  ai.innerHTML=`<div class="card ai"><div class="ch" style="margin-bottom:6px"><svg class="i"><use href="#i-check"/></svg>Our suggestion</div><h3>${/tie/i.test(r.winner)?'Too close to call':'Better buy for you: '+esc(r.winner)}</h3><p>${esc(r.reason)}</p>
+  <div class="two" style="margin:12px 0"><div class="sbox" style="text-align:left;padding:12px"><b>${esc(A.name)}</b><small>Best for: ${esc(r.a_best_for)}</small></div><div class="sbox" style="text-align:left;padding:12px"><b>${esc(B.name)}</b><small>Best for: ${esc(r.b_best_for)}</small></div></div>
+  ${r.watch_out?`<p style="margin:0"><b>Watch out:</b> ${esc(r.watch_out)}</p>`:''}<small style="display:block;margin-top:10px">Suggestion based on the details above and your profile. Confirm price and condition with the dealer.</small></div>`;
+  if(isA&&!isB)$('hA')?.classList.add('winner');if(isB&&!isA)$('hB')?.classList.add('winner');
+ }catch(e){ai.innerHTML=`<div class="alert">Our suggestion is not available right now.</div>`}}
+if(ca.value&&cb.value)cmp()
+</script>{% endraw %}{% endblock %}

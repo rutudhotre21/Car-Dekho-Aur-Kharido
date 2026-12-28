@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% set bare = True %}{% set welcome = True %}{% set page = 'home' %}
+{% block title %}Car Dekho Aur Kharido{% endblock %}
+{% block body %}
+<section class="w2">
+ <img class="w2-art" src="/static/hero-car.webp" alt="" aria-hidden="true">
+ <div class="w2-copy">
+  <span class="w2-badge"><svg class="i"><use href="#i-spark"/></svg>Smart &nbsp;•&nbsp; Fast &nbsp;•&nbsp; Reliable</span>
+  <h1>Car Dekho<br>Aur <span>Kharido</span></h1>
+  <p class="w2-tl">Identify &nbsp;•&nbsp; Compare &nbsp;•&nbsp; Buy</p>
+  <i class="w2-rule"></i>
+  <p class="w2-desc">Find your dream car, get the best deals,<br>and make a smart choice!</p>
+  <a class="btn xl" href="{{ '/search' if u else '/login' }}">Get Started <svg class="i"><use href="#i-arrow"/></svg></a>
+ </div>
+</section>{% endblock %}

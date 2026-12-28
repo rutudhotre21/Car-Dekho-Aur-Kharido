@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% set page = 'used' %}
+{% block title %}Sell your car · Car Dekho Aur Kharido{% endblock %}
+{% block body %}<a class="btn o sm" href="/used"><svg class="i"><use href="#i-back"/></svg>Used cars</a>
+<h2 style="margin-top:14px">Sell your car</h2><p class="sub">Get a quick price estimate, then book a free inspection.</p>
+<div class="split"><div><form class="card" id="vf" style="margin-top:0">
+<div class="fgrid">
+<label class="f w">Car make and model<input id="model" placeholder="e.g. Hyundai Creta SX" required maxlength="60"></label>
+<label class="f">Year<input id="year" type="number" min="1995" max="2030" placeholder="2020" required></label>
+<label class="f">Kms driven<input id="km" type="number" min="0" placeholder="45000" required></label>
+<label class="f">Fuel<select id="fuel"><option>Petrol</option><option>Diesel</option><option>CNG</option><option>Electric</option></select></label>
+<label class="f">Gearbox<select id="trans"><option>Manual</option><option>Automatic</option></select></label>
+<label class="f">Owners<select id="owner"><option value="1">1st owner</option><option value="2">2nd owner</option><option value="3">3rd owner or more</option></select></label>
+<label class="f">Condition<select id="cond"><option value="Excellent">Excellent</option><option value="Good" selected>Good</option><option value="Average">Average</option><option value="Poor">Needs work</option></select></label>
+<label class="f w">City<input id="city" value="{{ u.city or '' }}" placeholder="Mumbai"></label>
+<button class="w" style="border-radius:14px" id="vb">Get instant estimate</button></div></form>
+<div id="vr"></div></div>
+<aside class="sticky"><div class="card" style="margin-top:0"><div class="ch"><svg class="i"><use href="#i-shield"/></svg>How it works</div><ol style="line-height:1.8"><li>Enter your car details</li><li>See the estimated price</li><li>Book a free inspection</li><li>Get the final offer and payment</li></ol><small>This is an approximate price. The final price is decided after your car is checked.</small></div></aside></div>
+<script src="/static/app.js"></script>
+{% raw %}<script>
+const $=id=>document.getElementById(id);
+$('vf').onsubmit=async e=>{e.preventDefault();const out=$('vr'),b=$('vb');b.disabled=true;out.innerHTML='<div class="card">Working out your price…</div>';
+ const body={model:$('model').value,year:$('year').value,km:$('km').value,fuel:$('fuel').value,trans:$('trans').value,owner:$('owner').value,condition:$('cond').value,city:$('city').value};
+ try{const resp=await fetch('/api/valuation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(resp.redirected&&resp.url.includes('/login')){location.href='/login';return}
+  const r=await resp.json();
+  if(r.error){out.innerHTML=`<div class="alert">${esc(r.error)}</div>`;return}
+  const range=inr(r.estimate_low)+' - '+inr(r.estimate_high),det=`${body.year} ${body.model}, ${body.km} km, ${body.fuel}, ${body.trans}, ${body.city}`;
+  out.innerHTML=`<div class="card"><small>Estimated value</small><div class="price" style="font-size:32px;margin:6px 0">${range}</div>${r.best_price?`<span class="tag">Best price: ${inr(r.best_price)}</span>`:''}
+  <ul style="margin-top:12px">${(r.factors||[]).map(f=>`<li>${esc(f)}</li>`).join('')}</ul>${r.tip?`<p><b>Tip:</b> ${esc(r.tip)}</p>`:''}</div>
+  <form class="card" method="post" action="/sell/request"><h3>Book free inspection</h3><input type="hidden" name="details" value="${esc(det)}"><input type="hidden" name="estimate" value="${esc(range)}">
+  <input name="phone" placeholder="Phone number" required pattern="[0-9+ ]{10,15}"><button>Book inspection</button></form>`;
+ }catch(err){out.innerHTML='<div class="alert">Could not get an estimate. Please try again.</div>'}finally{b.disabled=false}};
+</script>{% endraw %}{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% set page = 'dealers' %}
+{% block title %}Dealers & Garages · Car Dekho Aur Kharido{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">{% endblock %}
+{% block body %}<h2>Dealers &amp; Garages</h2><p class="sub">Find car dealers and repair garages within 5 km.</p>
+<div class="card"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input id="q" placeholder="Search city or location (e.g. Andheri, Mumbai)" style="flex:1;min-width:200px;margin:0" onkeydown="if(event.key=='Enter')searchLoc()">
+<button onclick="searchLoc()">Search</button><button class="o" onclick="myLoc()">My location</button>
+<span class="tabs" style="margin:0"><button id="bD" onclick="setMode('dealer')">Car dealers</button><button id="bG" onclick="setMode('garage')">Garages</button></span></div></div>
+<div id="cfg" data-mode="{{ request.args.get('mode','dealer') }}" data-q="{{ request.args.get('q','') }}" data-near="{{ request.args.get('near','') }}" hidden></div>
+<div class="two" style="grid-template-columns:1fr 1.4fr"><div class="card res" id="list">Search a location or tap "My location"</div><div id="map"></div></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% raw %}<script>const cfg=document.getElementById('cfg').dataset;let mode=cfg.mode==='garage'?'garage':'dealer',last=null;const map=L.map('map').setView([19.07,72.87],12);let layer=L.layerGroup().addTo(map);
+const list=document.getElementById('list'),q=document.getElementById('q'),bD=document.getElementById('bD'),bG=document.getElementById('bG');
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const km=(a,b,c,d)=>{const R=6371,t=x=>x*Math.PI/180,h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+async function searchLoc(){const v=q.value.trim();if(!v)return;list.innerText='Searching…';
+ try{const g=await (await fetch('/api/geo/search?q='+encodeURIComponent(v))).json();
+ if(g.lat!=null){load(+g.lat,+g.lon);return}if(g.error){list.innerText=g.error;return}
+ const r=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(v))).json();
+ if(!r.length){list.innerText='Location not found';return}load(+r[0].lat,+r[0].lon)}catch(e){list.innerText='Location search is busy, try again'}}
+function myLoc(){list.innerText='Getting location…';navigator.geolocation.getCurrentPosition(p=>load(p.coords.latitude,p.coords.longitude),()=>list.innerText='Allow location access or use search')}
+async function load(la,lo){last=[la,lo];map.setView([la,lo],14);layer.clearLayers();L.circleMarker([la,lo],{color:'#ff4d8d',radius:8}).addTo(layer).bindPopup('You / searched place');
+ const tag=mode==='garage'?'["shop"="car_repair"]':'["shop"="car"]',Q=`[out:json];(node${tag}(around:5000,${la},${lo});way${tag}(around:5000,${la},${lo}););out center 40;`;
+ let it=null;
+ try{const g=await (await fetch('/api/geo/places?lat='+la+'&lon='+lo+'&mode='+mode)).json();if(g.places)it=g.places}catch(e){}
+ try{if(!it){const r=await (await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:Q})).json();
+ it=r.elements.map(e=>({n:(e.tags&&e.tags.name)||'Unnamed',la:e.lat||e.center.lat,lo:e.lon||e.center.lon,ph:e.tags&&(e.tags.phone||e.tags['contact:phone'])}))}
+ it=it.map(x=>({...x,d:km(la,lo,x.la,x.lo)})).sort((a,b)=>a.d-b.d);
+ list.innerHTML=it.length?'':'Nothing found within 5 km';
+ it.forEach(x=>{const m=L.marker([x.la,x.lo]).addTo(layer).bindPopup(esc(x.n)),d=document.createElement('div');
+ d.innerHTML=`<b>${esc(x.n)}</b><br><small>${x.d.toFixed(1)} km away ${x.ph?'• '+esc(x.ph):''}</small><br><a href="https://www.google.com/maps/dir/?api=1&destination=${x.la},${x.lo}" target="_blank" rel="noopener" style="color:var(--o)">Directions</a>`;
+ d.onclick=()=>{map.setView([x.la,x.lo],16);m.openPopup()};list.appendChild(d)})}catch(e){list.innerText='Map data busy, try again'}}
+function setMode(m){mode=m;bD.className=m=='dealer'?'on':'';bG.className=m=='garage'?'on':'';if(last)load(last[0],last[1])}
+setMode(mode);if(cfg.q){q.value=cfg.q;searchLoc()}else if(cfg.near)myLoc()</script>{% endraw %}{% endblock %}

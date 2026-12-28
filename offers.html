@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% set page = 'offers' %}
+{% block title %}Price & Offers · Car Dekho Aur Kharido{% endblock %}
+{% block body %}
+<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px"><div><h2>Price &amp; Offers</h2><small id="upd">Current discounts across brands</small></div><button onclick="load(1)" style="margin-left:auto">Refresh offers</button></div>
+<div id="note"></div><div id="res" class="grid"></div>
+<script src="/static/app.js"></script>
+<script>
+async function load(f){
+  const res=document.getElementById('res'),note=document.getElementById('note'),upd=document.getElementById('upd');
+  res.innerHTML='<div class="card">Loading today\'s offers… this can take up to a minute</div>';
+  try{
+    const r=await (await fetch("/api/offers"+(f?"?fresh=1":""))).json();
+    note.innerHTML=r.note?`<div class="alert">${esc(r.note)}</div>`:"";
+    if(r.updated)upd.innerText="Last updated: "+r.updated;
+    res.innerHTML=r.error?`<div class="alert">${esc(r.error)}</div>`:(r.offers.length?"":'<div class="card">No offers to show right now.</div>')+
+      r.offers.map(o=>`<a class="card" href="/search?q=${encodeURIComponent(o.car)}"><div class="img" data-car="${esc(o.car)}"><svg class="i big"><use href="#i-car"/></svg></div><b>${esc(o.car)}</b><div style="margin:8px 0"><span class="tag">${esc(o.discount)}</span></div><span class="offer">${esc(o.offer)}</span><br><small>${o.valid_till?"Till "+esc(o.valid_till):""}</small></a>`).join("");
+    fillImgs();
+  }catch(e){res.innerHTML='<div class="alert">Could not load offers. Please try again.</div>'}
+}
+load(0);
+</script>{% endblock %}

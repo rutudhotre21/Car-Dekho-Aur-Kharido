@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% set page = 'used' %}
+{% block title %}Used Cars · Car Dekho Aur Kharido{% endblock %}
+{% block body %}
+<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div><h2>Used Cars</h2><p class="sub" style="margin:0">Find a used car, call dealers near you, or sell your own car.</p></div><a class="btn o" href="/sell" style="margin-left:auto"><svg class="i"><use href="#i-tag"/></svg>Sell my car</a></div>
+<div class="tabs" style="margin-top:14px"><button id="t_live" class="on" onclick="tab('live')">Cars on other websites</button><button id="t_dealers" onclick="tab('dealers')">Dealers near me</button></div>
+<div id="pLive"><div class="card"><b>Used cars for sale on other websites</b><p class="sub" style="margin:4px 0 12px">Found on popular car websites. Tap a car to open the real listing and contact the seller.</p>
+<div class="fgrid"><label class="f">Car<input id="lq" placeholder="e.g. Hyundai Creta" onkeydown="if(event.key=='Enter')liveSearch()"></label><label class="f">City<input id="lcity" placeholder="Mumbai" onkeydown="if(event.key=='Enter')liveSearch()"></label></div><button onclick="liveSearch()">Find cars</button></div><div id="lout"></div></div>
+
+<div id="pDealers" hidden><div class="card"><b>Car dealers near you</b><p class="sub" style="margin:4px 0 12px">Call or WhatsApp a dealer directly.</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input id="dq" placeholder="Area or city (e.g. Panvel)" style="flex:1;min-width:200px;margin:0" onkeydown="if(event.key=='Enter')dealerSearch()"><button onclick="dealerSearch()">Search</button><button class="o" onclick="dealerMe()">Use my location</button></div>
+<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="donly" style="width:auto;margin:0" onchange="dealerShow()">Show used-car dealers only</label></div><div id="dout" class="grid ugrid"></div></div>
+<script src="/static/app.js"></script>
+{% raw %}<script>
+const $=id=>document.getElementById(id);
+const TABS={live:'pLive',dealers:'pDealers'};
+function tab(t){if(!TABS[t])t='live';for(const[k,id]of Object.entries(TABS)){$(id).hidden=k!=t;$('t_'+k).className=k==t?'on':''}history.replaceState(0,'','/used'+(t=='live'?'':'#'+t))}
+tab(location.hash.slice(1));
+async function liveSearch(){const q=$('lq').value.trim(),city=$('lcity').value.trim(),out=$('lout');if(!q)return;
+ out.innerHTML='<div class="card">Looking for cars… this can take up to a minute</div>';
+ const G=(s)=>'https://www.google.com/search?q='+encodeURIComponent('used '+q+' '+city+' site:'+s);
+ const links='<div class="card"><small>You can also search directly on:</small><div class="chips" style="margin-top:8px">'+['cars24.com','spinny.com','cardekho.com','olx.in','carwale.com'].map(s=>`<a class="btn o sm" target="_blank" rel="noopener" href="${G(s)}">${s}</a>`).join('')+'</div></div>';
+ try{const r=await (await fetch('/api/used_live?q='+encodeURIComponent(q)+'&city='+encodeURIComponent(city))).json();
+  if(r.error){out.innerHTML=`<div class="alert">${esc(r.error)}</div>`+links;return}
+  out.innerHTML=(r.note?`<div class="alert">${esc(r.note)}</div>`:'')+(r.listings.length?'<div class="grid ugrid">'+r.listings.map(x=>`<a class="card ucard" target="_blank" rel="noopener" href="${esc(x.url)}"><div class="ubadge">${x.site?`<span class="offer">${esc(x.site)}</span>`:''}</div><b>${esc(x.title||q)}</b><small style="display:block">${[x.year,x.km,x.city].filter(Boolean).map(esc).join(' • ')}</small><div class="price" style="font-size:22px;margin:8px 0 2px">${esc(x.price||'See listing')}</div><small>Open listing ↗</small></a>`).join('')+'</div>':'<div class="card">We could not find exact cars for this search. Try the buttons below, or a different car or city.</div>')+links+'<small>Prices and availability can change. Please confirm with the seller.</small>';
+ }catch(e){out.innerHTML='<div class="alert">Could not load cars right now. Please try again.</div>'+links}}
+let dLast=[];
+const tel=p=>{const d=String(p||'').split(/[;,\/]/)[0].replace(/[^\d+]/g,'');return d.replace(/\D/g,'').length>=8?d:''},
+ waNum=t=>{let d=t.replace(/\D/g,'');if(d.length==10)d='91'+d;else if(d.length==11&&d[0]=='0')d='91'+d.slice(1);return d},
+ hav=(a,b,c,d)=>{const R=6371,t=x=>x*Math.PI/180,h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const NODEAL='<div class="card">Dealer details are not available right now. You can still see dealers on the <a href="/dealers?near=1" style="color:var(--o)">Dealers &amp; Garages</a> page.</div>';
+async function dealerLoad(la,lo){const out=$('dout');out.innerHTML='<div class="card">Finding dealers…</div>';
+ try{const g=await (await fetch(`/api/geo/places?lat=${la}&lon=${lo}&mode=dealer`)).json();
+  if(!g.places){out.innerHTML=NODEAL;return}
+  dLast=g.places.map(x=>({...x,d:hav(la,lo,x.la,x.lo)})).sort((a,b)=>a.d-b.d);dealerShow()}catch(e){out.innerHTML='<div class="alert">Could not load dealers. Please try again.</div>'}}
+function dealerShow(){const out=$('dout'),only=$('donly').checked,re=/used|pre-?owned|second|cars24|spinny|true ?value|first choice|olx|cardekho|droom|carwale|certified|auto ?hub|motors/i;
+ const L=dLast.filter(x=>!only||re.test(x.n));
+ out.innerHTML=L.length?L.map(x=>{const t=tel(x.ph),map='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.n+' '+x.la+','+x.lo);
+  return `<div class="card"><b>${esc(x.n)}</b><br><small>${x.d.toFixed(1)} km away</small><div class="chips" style="margin-top:10px">${t?`<a class="btn sm" href="tel:${esc(t)}">Call</a><a class="btn o sm" target="_blank" rel="noopener" href="https://wa.me/${waNum(t)}">WhatsApp</a>`:'<small style="align-self:center">No phone number listed.</small>'}<a class="btn o sm" target="_blank" rel="noopener" href="${map}">${t?'Map':'Find number on Google Maps'}</a></div></div>`}).join(''):'<div class="card">No dealers found here. Try another area, or turn off the used-car filter.</div>'}
+async function dealerSearch(){const v=$('dq').value.trim();if(!v)return;$('dout').innerHTML='<div class="card">Searching…</div>';
+ try{const g=await (await fetch('/api/geo/search?q='+encodeURIComponent(v))).json();if(g.lat!=null)return dealerLoad(+g.lat,+g.lon);
+  $('dout').innerHTML=g.error?`<div class="alert">${esc(g.error)}</div>`:NODEAL}catch(e){$('dout').innerHTML='<div class="alert">Search failed. Please try again.</div>'}}
+function dealerMe(){$('dout').innerHTML='<div class="card">Getting your location…</div>';navigator.geolocation.getCurrentPosition(p=>dealerLoad(p.coords.latitude,p.coords.longitude),()=>$('dout').innerHTML='<div class="alert">Please allow location access, or type your area.</div>')}
+</script>{% endraw %}{% endblock %}

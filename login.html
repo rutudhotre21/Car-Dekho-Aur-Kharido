@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% set bare = True %}{% set page = 'login' %}
+{% block title %}Login · Car Dekho Aur Kharido{% endblock %}
+{% block body %}<div class="auth" style="margin:auto"><div class="card"><h2>Welcome back</h2><p class="sub">Log in to scan cars, compare prices and track offers.</p>
+<form method="post"><label class="f">Email<input name="email" type="email" placeholder="you@example.com" required autocomplete="email"></label>
+<label class="f">Password<input name="password" type="password" placeholder="Your password" required autocomplete="current-password"></label>
+<button class="block" style="border-radius:14px;margin-top:6px">Log in</button></form>
+<p style="margin:16px 0 0;text-align:center;color:var(--mu);font-size:14px">New here? <a href="/register" style="color:var(--o);font-weight:700">Create a profile</a></p></div></div>{% endblock %}
